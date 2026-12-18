@@ -2,7 +2,7 @@
 
 Paste messy lesson notes (Arabic + English), get them back as a clean, organised lesson.
 
-**Run:** double-click `formatter.bat`. The page opens at http://127.0.0.1:8770. Keep the black window open while you use it.
+**Run:** double-click `formatter.bat` (or the desktop shortcut; to create or fix it, run `powershell -ExecutionPolicy Bypass -File make_shortcut.ps1`). The page opens at http://127.0.0.1:8770. Keep the black window open while you use it.
 
 ## The two buttons
 
@@ -28,3 +28,5 @@ With the API, server-side fallback is on, so if the model declines a request, th
 - `formatter_app.py`: local server, bound to 127.0.0.1 only
 - `quick_format.py`: offline formatter (`python quick_format.py notes.txt` also works from the terminal)
 - `formatter.html`: the page
+- `formatter.ico`, `assets/formatter.svg`, `assets/formatter-256.png`: the app icon; regenerate with `python make_icon.py` (needs Pillow)
+- `make_shortcut.ps1`: creates the desktop shortcut with the icon

@@ -1,56 +1,85 @@
-"""Draws formatter.ico (no extra libraries): blue rounded square with tidy text lines.
-Run once: python make_icon.py"""
-import os, struct, zlib
+"""Draws the Lesson Formatter icon: blue rounded square, a white page with tidy
+right-aligned lines, and a gold sparkle ("messy text in, neat lesson out").
+
+Writes:
+  formatter.ico              multi-size icon (16, 24, 32, 48, 64, 128, 256) used by the shortcut
+  assets/formatter-256.png   preview / source raster
+The vector source of the same design is assets/formatter.svg.
+
+Needs Pillow (pip install pillow). Run: python make_icon.py
+"""
+import os
+from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+SIZES = [16, 24, 32, 48, 64, 128, 256]
+SS = 4  # supersampling factor for smooth edges
+
+TOP = (59, 130, 246)      # gradient top
+BOTTOM = (37, 70, 200)    # gradient bottom
+PAGE = (255, 255, 255)
+FOLD = (203, 220, 252)
+INK = (37, 70, 200)
+GOLD = (255, 200, 61)
 
 
-def png(size):
-    S = size
-    r = S * 0.22                      # corner radius
-    bg = (47, 111, 228)
-    rows = []
-    # lines: (y, x_end fraction) drawn right-to-left like Arabic text; first one is a title bar
-    lines = [(0.27, 0.30, 0.085), (0.45, 0.22, 0.055), (0.58, 0.36, 0.055), (0.71, 0.28, 0.055)]
-    for y in range(S):
-        row = bytearray([0])
-        for x in range(S):
-            cx, cy = x + 0.5, y + 0.5
-            # rounded-rect coverage
-            dx = max(r - cx, 0, cx - (S - r))
-            dy = max(r - cy, 0, cy - (S - r))
-            d = (dx * dx + dy * dy) ** 0.5
-            a = max(0.0, min(1.0, r - d + 0.5)) if (dx or dy) else 1.0
-            col = bg
-            fx, fy = cx / S, cy / S
-            for ly, start, h in lines:
-                if ly - h / 2 <= fy <= ly + h / 2 and start <= fx <= 0.80:
-                    col = (255, 255, 255)
-            # small accent bullet points on the right
-            for ly, _, h in lines[1:]:
-                if (fx - 0.86) ** 2 + (fy - ly) ** 2 <= (h * 0.6) ** 2:
-                    col = (255, 214, 102)
-            row += bytes(col) + bytes([int(a * 255)])
-        rows.append(bytes(row))
-    raw = b''.join(rows)
+def sparkle(d, cx, cy, r, fill):
+    """Four-point star centred on (cx, cy) with outer radius r."""
+    k = r * 0.28
+    pts = [(cx, cy - r), (cx + k, cy - k), (cx + r, cy), (cx + k, cy + k),
+           (cx, cy + r), (cx - k, cy + k), (cx - r, cy), (cx - k, cy - k)]
+    d.polygon(pts, fill=fill)
 
-    def chunk(t, d):
-        return struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
-    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', S, S, 8, 6, 0, 0, 0))
-            + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
+
+def render(size):
+    W = size * SS
+    u = W / 100.0  # design units: 0..100, same grid as assets/formatter.svg
+    small = size <= 24
+
+    # background: vertical gradient clipped to a rounded square
+    grad = Image.new('RGBA', (W, W))
+    gd = ImageDraw.Draw(grad)
+    for y in range(W):
+        t = y / (W - 1)
+        gd.line([(0, y), (W, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip(TOP, BOTTOM)) + (255,))
+    mask = Image.new('L', (W, W), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, W - 1, W - 1], radius=22 * u, fill=255)
+    img = Image.new('RGBA', (W, W), (0, 0, 0, 0))
+    img.paste(grad, (0, 0), mask)
+    d = ImageDraw.Draw(img)
+
+    # page with a folded top-right corner
+    x0, y0, x1, y1, f = 22 * u, 15 * u, 70 * u, 85 * u, 14 * u
+    d.rounded_rectangle([x0, y0, x1, y1], radius=5 * u, fill=PAGE)
+    d.polygon([(x1 - f, y0 - 1), (x1 + 1, y0 - 1), (x1 + 1, y0 + f)], fill=TOP)  # cut the corner
+    d.polygon([(x1 - f, y0), (x1 - f, y0 + f), (x1, y0 + f)], fill=FOLD)          # the fold
+
+    # tidy lines, right-aligned like Arabic text; the first is a heading
+    right = x1 - 7 * u
+    if small:
+        lines = [(36, 22, 9), (53, 30, 7), (68, 20, 7)]
+    else:
+        lines = [(35, 24, 7), (49, 34, 5), (60, 28, 5), (71, 20, 5)]
+    for cy, length, h in lines:
+        d.rounded_rectangle([right - length * u, (cy - h / 2) * u, right, (cy + h / 2) * u],
+                            radius=h / 2 * u, fill=INK)
+
+    # gold sparkle overlapping the bottom-right of the page, with a blue halo
+    cx, cy = 74 * u, 73 * u
+    sparkle(d, cx, cy, (22 if small else 19) * u, TOP)
+    sparkle(d, cx, cy, (17 if small else 15) * u, GOLD)
+    if not small:
+        sparkle(d, 84 * u, 52 * u, 5.5 * u, GOLD)
+
+    return img.resize((size, size), Image.LANCZOS)
 
 
 def main():
-    sizes = [16, 32, 48, 256]
-    images = [png(s) for s in sizes]
-    head = struct.pack('<HHH', 0, 1, len(sizes))
-    offset = 6 + 16 * len(sizes)
-    entries, data = b'', b''
-    for s, img in zip(sizes, images):
-        entries += struct.pack('<BBBBHHII', s % 256, s % 256, 0, 0, 1, 32, len(img), offset + len(data))
-        data += img
-    with open(os.path.join(HERE, 'formatter.ico'), 'wb') as f:
-        f.write(head + entries + data)
+    images = [render(s) for s in SIZES]
+    os.makedirs(os.path.join(HERE, 'assets'), exist_ok=True)
+    images[-1].save(os.path.join(HERE, 'assets', 'formatter-256.png'))
+    images[-1].save(os.path.join(HERE, 'formatter.ico'), format='ICO',
+                    sizes=[(s, s) for s in SIZES], append_images=images[:-1])
 
 
 if __name__ == '__main__':

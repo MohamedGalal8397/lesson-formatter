@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="256" height="256">
+  <!-- Lesson Formatter icon. Same design as make_icon.py (which renders formatter.ico). -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3B82F6"/>
+      <stop offset="1" stop-color="#2546C8"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="22" fill="url(#bg)"/>
+  <!-- page with folded corner -->
+  <path d="M27 15 H56 L70 29 V80 a5 5 0 0 1 -5 5 H27 a5 5 0 0 1 -5 -5 V20 a5 5 0 0 1 5 -5 Z" fill="#FFFFFF"/>
+  <path d="M56 15 V29 H70 Z" fill="#CBDCFC"/>
+  <!-- tidy right-aligned lines; first is the heading -->
+  <g fill="#2546C8">
+    <rect x="39" y="31.5" width="24" height="7" rx="3.5"/>
+    <rect x="29" y="46.5" width="34" height="5" rx="2.5"/>
+    <rect x="35" y="57.5" width="28" height="5" rx="2.5"/>
+    <rect x="43" y="68.5" width="20" height="5" rx="2.5"/>
+  </g>
+  <!-- sparkles -->
+  <path d="M74 54 L79.32 67.68 L93 73 L79.32 78.32 L74 92 L68.68 78.32 L55 73 L68.68 67.68 Z" fill="#3B82F6"/>
+  <path d="M74 58 L78.2 68.8 L89 73 L78.2 77.2 L74 88 L69.8 77.2 L59 73 L69.8 68.8 Z" fill="#FFC83D"/>
+  <path d="M84 46.5 L85.54 50.46 L89.5 52 L85.54 53.54 L84 57.5 L82.46 53.54 L78.5 52 L82.46 50.46 Z" fill="#FFC83D"/>
+</svg>
